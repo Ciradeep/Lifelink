@@ -10,6 +10,8 @@ import com.lifelink.request.RequestStatus;
 import com.lifelink.response.DonorResponse;
 import com.lifelink.response.ResponseDecision;
 import com.lifelink.response.ResponseRepository;
+import com.lifelink.response.dto.ResponseSummaryResponse;
+import com.lifelink.websocket.AlertPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -21,12 +23,14 @@ public class AlertService {
     private final AlertRepository alertRepository;
     private final ResponseRepository responseRepository;
     private final DistanceService distanceService;
+    private final AlertPublisher alertPublisher;
 
     public AlertService(AlertRepository alertRepository, ResponseRepository responseRepository,
-                         DistanceService distanceService) {
+                         DistanceService distanceService, AlertPublisher alertPublisher) {
         this.alertRepository = alertRepository;
         this.responseRepository = responseRepository;
         this.distanceService = distanceService;
+        this.alertPublisher = alertPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -55,10 +59,12 @@ public class AlertService {
 
         DonorResponse response = new DonorResponse(request, alert.getDonor(), decision);
         responseRepository.save(response);
+        alertPublisher.publishResponse(request.getId(), ResponseSummaryResponse.from(response));
         return decision;
     }
 
-    private AlertSummaryResponse toSummary(Alert alert) {
+    /** Also used by RequestService right after an alert is created, to push it live. */
+    public AlertSummaryResponse toSummary(Alert alert) {
         BloodRequest request = alert.getRequest();
         double distanceKm = distanceService.distanceKm(
                 request.getHospital().getLatitude(), request.getHospital().getLongitude(),

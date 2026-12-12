@@ -2,6 +2,7 @@ package com.lifelink.request;
 
 import com.lifelink.alert.Alert;
 import com.lifelink.alert.AlertRepository;
+import com.lifelink.alert.AlertService;
 import com.lifelink.common.exceptions.ConflictException;
 import com.lifelink.common.exceptions.HospitalNotApprovedException;
 import com.lifelink.common.exceptions.ResourceNotFoundException;
@@ -12,6 +13,7 @@ import com.lifelink.hospital.HospitalRepository;
 import com.lifelink.matching.MatchingService;
 import com.lifelink.request.dto.CreateRequestRequest;
 import com.lifelink.request.dto.RequestResponse;
+import com.lifelink.websocket.AlertPublisher;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -29,7 +31,9 @@ public class RequestService {
     private final RequestRepository requestRepository;
     private final HospitalRepository hospitalRepository;
     private final AlertRepository alertRepository;
+    private final AlertService alertService;
     private final MatchingService matchingService;
+    private final AlertPublisher alertPublisher;
     private final BigDecimal defaultRadiusKm;
     private final int defaultTtlHours;
 
@@ -37,14 +41,18 @@ public class RequestService {
             RequestRepository requestRepository,
             HospitalRepository hospitalRepository,
             AlertRepository alertRepository,
+            AlertService alertService,
             MatchingService matchingService,
+            AlertPublisher alertPublisher,
             @Value("${app.matching.default-radius-km}") BigDecimal defaultRadiusKm,
             @Value("${app.requests.default-ttl-hours}") int defaultTtlHours
     ) {
         this.requestRepository = requestRepository;
         this.hospitalRepository = hospitalRepository;
         this.alertRepository = alertRepository;
+        this.alertService = alertService;
         this.matchingService = matchingService;
+        this.alertPublisher = alertPublisher;
         this.defaultRadiusKm = defaultRadiusKm;
         this.defaultTtlHours = defaultTtlHours;
     }
@@ -68,6 +76,10 @@ public class RequestService {
         List<Donor> matches = matchingService.findMatchingDonors(saved);
         List<Alert> alerts = matches.stream().map(donor -> new Alert(saved, donor)).toList();
         alertRepository.saveAll(alerts);
+
+        for (Alert alert : alerts) {
+            alertPublisher.publishAlert(alert.getDonor().getUser().getEmail(), alertService.toSummary(alert));
+        }
 
         return RequestResponse.from(saved);
     }

@@ -82,6 +82,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        // STOMP CONNECT frames carry the JWT instead; WebSocketAuthInterceptor enforces auth there.
+                        .requestMatchers("/ws/**").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/donors/**").hasRole("DONOR")
                         .requestMatchers("/api/v1/alerts/**").hasRole("DONOR")
