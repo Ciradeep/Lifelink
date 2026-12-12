@@ -84,6 +84,10 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // STOMP CONNECT frames carry the JWT instead; WebSocketAuthInterceptor enforces auth there.
                         .requestMatchers("/ws/**").permitAll()
+                        // Static frontend shell: no data lives here, every page's JS calls the
+                        // protected REST API itself and redirects to login if there's no valid session.
+                        .requestMatchers("/", "/index.html", "/donor.html", "/hospital.html", "/admin.html",
+                                "/css/**", "/js/**", "/favicon.ico").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/donors/**").hasRole("DONOR")
                         .requestMatchers("/api/v1/alerts/**").hasRole("DONOR")

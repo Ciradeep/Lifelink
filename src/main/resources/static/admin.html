@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LifeLink - Admin</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="app-header">
+  <h1>LifeLink - Admin</h1>
+  <div>
+    <button class="secondary small" id="logout-btn">Log out</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Stats</h2>
+    <div class="stat-grid" id="stats-grid"></div>
+  </section>
+
+  <section class="card">
+    <h2>Hospitals</h2>
+    <div class="row" style="align-items:center; margin-bottom:12px;">
+      <select id="status-filter" style="max-width:200px;">
+        <option value="">All statuses</option>
+        <option value="PENDING">Pending</option>
+        <option value="APPROVED">Approved</option>
+        <option value="BLOCKED">Blocked</option>
+      </select>
+      <button class="secondary small" id="refresh-btn">Refresh</button>
+    </div>
+    <div id="hospitals-list"></div>
+  </section>
+</main>
+
+<script src="/js/api.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>
