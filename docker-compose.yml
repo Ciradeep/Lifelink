@@ -1,0 +1,25 @@
+# Dev-only: just a local MySQL instance so you can run the app with
+# SPRING_PROFILES_ACTIVE=dev while developing. The full app + MySQL
+# docker-compose setup for deployment is added in Phase 9.
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: lifelink-mysql-dev
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: lifelink_dev
+      MYSQL_USER: lifelink
+      MYSQL_PASSWORD: lifelink
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - lifelink-mysql-dev-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  lifelink-mysql-dev-data:
