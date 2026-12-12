@@ -84,7 +84,9 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/donors/**").hasRole("DONOR")
+                        .requestMatchers("/api/v1/alerts/**").hasRole("DONOR")
                         .requestMatchers("/api/v1/hospitals/**").hasRole("HOSPITAL")
+                        .requestMatchers("/api/v1/requests/**").hasRole("HOSPITAL")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
