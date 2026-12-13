@@ -3,6 +3,7 @@ package com.lifelink.request;
 import com.lifelink.alert.Alert;
 import com.lifelink.alert.AlertRepository;
 import com.lifelink.alert.AlertService;
+import com.lifelink.alert.dto.AlertSummaryResponse;
 import com.lifelink.common.exceptions.ConflictException;
 import com.lifelink.common.exceptions.HospitalNotApprovedException;
 import com.lifelink.common.exceptions.ResourceNotFoundException;
@@ -11,6 +12,7 @@ import com.lifelink.hospital.ApprovalStatus;
 import com.lifelink.hospital.Hospital;
 import com.lifelink.hospital.HospitalRepository;
 import com.lifelink.matching.MatchingService;
+import com.lifelink.notification.EmailNotificationService;
 import com.lifelink.request.dto.CreateRequestRequest;
 import com.lifelink.request.dto.RequestResponse;
 import com.lifelink.websocket.AlertPublisher;
@@ -34,6 +36,7 @@ public class RequestService {
     private final AlertService alertService;
     private final MatchingService matchingService;
     private final AlertPublisher alertPublisher;
+    private final EmailNotificationService emailNotificationService;
     private final BigDecimal defaultRadiusKm;
     private final int defaultTtlHours;
 
@@ -44,6 +47,7 @@ public class RequestService {
             AlertService alertService,
             MatchingService matchingService,
             AlertPublisher alertPublisher,
+            EmailNotificationService emailNotificationService,
             @Value("${app.matching.default-radius-km}") BigDecimal defaultRadiusKm,
             @Value("${app.requests.default-ttl-hours}") int defaultTtlHours
     ) {
@@ -53,6 +57,7 @@ public class RequestService {
         this.alertService = alertService;
         this.matchingService = matchingService;
         this.alertPublisher = alertPublisher;
+        this.emailNotificationService = emailNotificationService;
         this.defaultRadiusKm = defaultRadiusKm;
         this.defaultTtlHours = defaultTtlHours;
     }
@@ -78,7 +83,10 @@ public class RequestService {
         alertRepository.saveAll(alerts);
 
         for (Alert alert : alerts) {
-            alertPublisher.publishAlert(alert.getDonor().getUser().getEmail(), alertService.toSummary(alert));
+            String donorEmail = alert.getDonor().getUser().getEmail();
+            AlertSummaryResponse summary = alertService.toSummary(alert);
+            alertPublisher.publishAlert(donorEmail, summary);
+            emailNotificationService.sendAlertEmail(donorEmail, summary);
         }
 
         return RequestResponse.from(saved);

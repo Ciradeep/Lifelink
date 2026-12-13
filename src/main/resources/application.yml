@@ -8,6 +8,17 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: false
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 server:
   port: ${SERVER_PORT:8080}
@@ -32,6 +43,10 @@ app:
   requests:
     default-ttl-hours: ${REQUEST_DEFAULT_TTL_HOURS:24}
     expiry-check-interval-ms: ${REQUEST_EXPIRY_CHECK_INTERVAL_MS:60000}
+  mail:
+    enabled: ${MAIL_ENABLED:false} # off by default - set MAIL_USERNAME/MAIL_PASSWORD and this to true to turn it on
+    from: ${MAIL_FROM:${MAIL_USERNAME:no-reply@lifelink.local}}
+  base-url: ${APP_BASE_URL:http://localhost:8080}
 
 management:
   endpoints:

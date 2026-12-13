@@ -23,7 +23,11 @@ security hardening pass, tests, and finally Docker/CI/deployment - see
   who donated in the last 120 days (configurable).
 - **Live delivery**: WebSocket (STOMP/SockJS) push for new alerts and
   responses, with every alert/response persisted first - an offline donor
-  still sees their pending alert at next login.
+  still sees their pending alert at next login. The WebSocket push only
+  reaches a donor with the site open in a browser tab; optionally (off by
+  default, `MAIL_ENABLED=true`) also emails the donor so they're reached even
+  when the site isn't open - sent asynchronously and best-effort, so a mail
+  failure never affects matching or the in-app alert itself.
 - **Privacy rule**: a donor's phone number is only ever included in a
   hospital-facing response once that donor has accepted that specific
   request.

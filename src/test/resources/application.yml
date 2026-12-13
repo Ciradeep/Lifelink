@@ -23,3 +23,7 @@ app:
   requests:
     default-ttl-hours: 24
     expiry-check-interval-ms: 60000
+  mail:
+    enabled: false
+    from: no-reply@lifelink.test
+  base-url: http://localhost:8080
