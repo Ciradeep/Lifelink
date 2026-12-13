@@ -82,6 +82,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         // STOMP CONNECT frames carry the JWT instead; WebSocketAuthInterceptor enforces auth there.
                         .requestMatchers("/ws/**").permitAll()
                         // Static frontend shell: no data lives here, every page's JS calls the

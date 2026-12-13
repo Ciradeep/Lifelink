@@ -1,0 +1,25 @@
+spring:
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+
+app:
+  jwt:
+    secret: test-only-secret-key-not-used-anywhere-else-1234567890
+    access-token-expiration-ms: 900000
+    refresh-token-expiration-ms: 604800000
+  cookie:
+    secure: false
+  refresh-tokens:
+    cleanup-interval-ms: 3600000
+  admin:
+    email: admin@lifelink.test
+    password: TestAdminPass123!
+  cors:
+    allowed-origins: http://localhost:8080
+  matching:
+    default-radius-km: 10
+    cooldown-days: 120
+  requests:
+    default-ttl-hours: 24
+    expiry-check-interval-ms: 60000
