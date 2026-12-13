@@ -57,3 +57,9 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    mail:
+      enabled: false # spring-boot-starter-mail auto-registers a health check that
+      # opens a real SMTP connection - skip it, since MAIL_* is often unset/disabled
+      # and we don't want /actuator/health (used for deploy healthchecks) depending
+      # on a mail server being reachable
