@@ -1,5 +1,3 @@
-requireRole('ADMIN');
-
 document.getElementById('logout-btn').addEventListener('click', logout);
 
 async function loadStats() {
@@ -68,5 +66,9 @@ async function updateStatus(hospitalId, action) {
 document.getElementById('refresh-btn').addEventListener('click', loadHospitals);
 document.getElementById('status-filter').addEventListener('change', loadHospitals);
 
-loadStats();
-loadHospitals();
+(async function init() {
+  const ok = await ensureSession('ADMIN');
+  if (!ok) return;
+  loadStats();
+  loadHospitals();
+})();

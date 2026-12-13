@@ -1,6 +1,8 @@
-// Thin fetch wrapper: attaches the JWT, centralizes error handling.
-// The token lives in sessionStorage only for this phase - Phase 7 moves to
-// an HttpOnly refresh-token cookie, which this helper will then stop needing.
+// Thin fetch wrapper: attaches the JWT, centralizes error handling, and
+// transparently uses the HttpOnly refresh-token cookie to mint a new access
+// token when the current one has expired - the access token itself still
+// lives only in sessionStorage (cleared when the tab closes), never in a
+// cookie, so it's never sent anywhere automatically.
 const API_BASE = '/api/v1';
 
 function getToken() {
@@ -21,28 +23,74 @@ function clearSession() {
   sessionStorage.removeItem('lifelink.role');
 }
 
-function logout() {
+function getCookie(name) {
+  const match = document.cookie.match('(?:^|; )' + name + '=([^;]*)');
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+// The refresh/logout endpoints are authenticated by an HttpOnly cookie the
+// browser attaches automatically, so a malicious *other* site could trigger
+// them blindly - this header is the double-submit half of that defense: a
+// cross-site page can't read our csrfToken cookie, so it can't reproduce it.
+function csrfHeaders() {
+  const csrf = getCookie('csrfToken');
+  return csrf ? { 'X-CSRF-Token': csrf } : {};
+}
+
+async function tryRefresh() {
+  try {
+    const res = await fetch(API_BASE + '/auth/refresh', {
+      method: 'POST',
+      headers: csrfHeaders(),
+    });
+    if (!res.ok) return false;
+    const body = await res.json();
+    setSession(body.accessToken, body.role);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function logout() {
+  try {
+    await fetch(API_BASE + '/auth/logout', { method: 'POST', headers: csrfHeaders() });
+  } catch (e) {
+    // Best-effort server-side revocation - the client-side session clears regardless.
+  }
   clearSession();
   window.location.href = '/index.html';
 }
 
-// Call at the top of every protected page. Redirects home if not logged in
-// as the expected role, so a donor can't just type /admin.html in the bar.
-function requireRole(expectedRole) {
-  if (!getToken() || getRole() !== expectedRole) {
-    window.location.href = '/index.html';
-    throw new Error('redirecting');
+// Call at the top of every protected page's init. If there's no access
+// token in this tab (a fresh tab, or the browser restarted) but the refresh
+// cookie is still valid, this silently restores the session instead of
+// bouncing the user back to the login form.
+async function ensureSession(expectedRole) {
+  if (getToken() && getRole() === expectedRole) {
+    return true;
   }
+  const refreshed = await tryRefresh();
+  if (refreshed && getRole() === expectedRole) {
+    return true;
+  }
+  clearSession();
+  window.location.href = '/index.html';
+  return false;
 }
 
-async function apiFetch(path, options = {}) {
+async function apiFetch(path, options = {}, _isRetry = false) {
   const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
   const token = getToken();
   if (token) headers['Authorization'] = 'Bearer ' + token;
 
   const res = await fetch(API_BASE + path, Object.assign({}, options, { headers }));
 
-  if (res.status === 401) {
+  if (res.status === 401 && !_isRetry && path !== '/auth/refresh') {
+    const refreshed = await tryRefresh();
+    if (refreshed) {
+      return apiFetch(path, options, true);
+    }
     clearSession();
     window.location.href = '/index.html';
     throw new Error('Session expired');

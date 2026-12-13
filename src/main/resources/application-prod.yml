@@ -10,3 +10,7 @@ logging:
   level:
     com.lifelink: INFO
     org.springframework: WARN
+
+app:
+  cookie:
+    secure: true # prod is served over HTTPS

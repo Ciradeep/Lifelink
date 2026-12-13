@@ -3,6 +3,7 @@ package com.lifelink.common;
 import com.lifelink.common.exceptions.ConflictException;
 import com.lifelink.common.exceptions.EmailAlreadyExistsException;
 import com.lifelink.common.exceptions.HospitalNotApprovedException;
+import com.lifelink.common.exceptions.InvalidRefreshTokenException;
 import com.lifelink.common.exceptions.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -50,6 +51,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HospitalNotApprovedException.class)
     public ResponseEntity<ApiError> handleHospitalNotApproved(HospitalNotApprovedException ex, HttpServletRequest req) {
         return build(HttpStatus.FORBIDDEN, ex.getMessage(), req);
+    }
+
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ResponseEntity<ApiError> handleInvalidRefreshToken(InvalidRefreshTokenException ex, HttpServletRequest req) {
+        return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), req);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

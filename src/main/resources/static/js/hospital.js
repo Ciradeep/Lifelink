@@ -1,5 +1,3 @@
-requireRole('HOSPITAL');
-
 document.getElementById('logout-btn').addEventListener('click', logout);
 
 let currentResponsesClient = null;
@@ -167,5 +165,9 @@ function openResponses(requestId) {
 document.getElementById('refresh-requests-btn').addEventListener('click', loadRequests);
 document.getElementById('status-filter').addEventListener('change', loadRequests);
 
-loadProfile();
-loadRequests();
+(async function init() {
+  const ok = await ensureSession('HOSPITAL');
+  if (!ok) return;
+  loadProfile();
+  loadRequests();
+})();

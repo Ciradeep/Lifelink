@@ -9,3 +9,7 @@ spring:
 logging:
   level:
     com.lifelink: DEBUG
+
+app:
+  cookie:
+    secure: false # dev runs over plain http://localhost; browsers refuse Secure cookies there

@@ -99,11 +99,20 @@ document.getElementById('register-hospital-form').addEventListener('submit', asy
   }
 });
 
-// Already logged in? Skip straight to the right dashboard.
-(function redirectIfLoggedIn() {
-  const role = getRole();
-  if (!getToken() || !role) return;
+// Already logged in - or still holding a valid refresh cookie from an
+// earlier session, even in a brand new tab - skip straight to the dashboard.
+function goToDashboard(role) {
   if (role === 'DONOR') window.location.href = '/donor.html';
   else if (role === 'HOSPITAL') window.location.href = '/hospital.html';
   else if (role === 'ADMIN') window.location.href = '/admin.html';
+}
+
+(async function redirectIfLoggedIn() {
+  if (getToken() && getRole()) {
+    goToDashboard(getRole());
+    return;
+  }
+  if (await tryRefresh()) {
+    goToDashboard(getRole());
+  }
 })();

@@ -1,5 +1,3 @@
-requireRole('DONOR');
-
 document.getElementById('logout-btn').addEventListener('click', logout);
 
 async function loadProfile() {
@@ -122,13 +120,18 @@ async function loadHistory() {
 
 document.getElementById('refresh-history-btn').addEventListener('click', loadHistory);
 
-subscribeDonorAlerts(() => {
-  const status = document.getElementById('ws-status');
-  status.textContent = 'New alert received live';
-  setTimeout(() => { status.textContent = ''; }, 4000);
-  loadAlerts();
-});
+(async function init() {
+  const ok = await ensureSession('DONOR');
+  if (!ok) return;
 
-loadProfile();
-loadAlerts();
-loadHistory();
+  subscribeDonorAlerts(() => {
+    const status = document.getElementById('ws-status');
+    status.textContent = 'New alert received live';
+    setTimeout(() => { status.textContent = ''; }, 4000);
+    loadAlerts();
+  });
+
+  loadProfile();
+  loadAlerts();
+  loadHistory();
+})();
