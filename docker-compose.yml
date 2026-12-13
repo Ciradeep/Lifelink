@@ -1,25 +1,46 @@
-# Dev-only: just a local MySQL instance so you can run the app with
-# SPRING_PROFILES_ACTIVE=dev while developing. The full app + MySQL
-# docker-compose setup for deployment is added in Phase 9.
+# Full stack: the app plus its own MySQL, for local deployment testing
+# with the same prod profile and Docker image a real host would run.
+# For day-to-day backend development, running the app directly with
+# SPRING_PROFILES_ACTIVE=dev against a plain MySQL is faster (no image
+# rebuild per code change) - see docs/local-mysql-setup.md for that.
 services:
   mysql:
     image: mysql:8.4
-    container_name: lifelink-mysql-dev
+    container_name: lifelink-mysql
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: lifelink_dev
-      MYSQL_USER: lifelink
-      MYSQL_PASSWORD: lifelink
-      MYSQL_ROOT_PASSWORD: root
-    ports:
-      - "3306:3306"
+      MYSQL_DATABASE: ${DB_NAME:-lifelink}
+      MYSQL_USER: ${DB_USERNAME:-lifelink}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD must be set}
     volumes:
-      - lifelink-mysql-dev-data:/var/lib/mysql
+      - lifelink-mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
+  app:
+    build: .
+    container_name: lifelink-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-lifelink}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${DB_USERNAME:-lifelink}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set - at least 32 characters}
+      JWT_ACCESS_EXPIRATION_MS: ${JWT_ACCESS_EXPIRATION_MS:-900000}
+      JWT_REFRESH_EXPIRATION_MS: ${JWT_REFRESH_EXPIRATION_MS:-604800000}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?ADMIN_EMAIL must be set - the only way an admin account is created}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080}
+
 volumes:
-  lifelink-mysql-dev-data:
+  lifelink-mysql-data:
