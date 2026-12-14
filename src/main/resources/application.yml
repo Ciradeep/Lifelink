@@ -19,6 +19,9 @@ spring:
           auth: true
           starttls:
             enable: true
+          connectiontimeout: 10000 # fail fast instead of hanging forever if the SMTP
+          timeout: 10000           # host is unreachable or the network blocks the port -
+          writetimeout: 10000      # JavaMail's own defaults are infinite otherwise
 
 server:
   port: ${SERVER_PORT:8080}
